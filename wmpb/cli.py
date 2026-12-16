@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .benchmark import Settings, sweep, write_results
@@ -91,12 +92,16 @@ def main(argv: list[str] | None = None) -> None:
                 range(args.seed, args.seed + args.episodes),
                 args.checkpoint_dir,
             )
-            write_results(results, args.output)
+            skip_stream = sys.stdout if results["episodes"] else sys.stderr
             for skip in results["skipped"]:
                 print(
                     f"Skipped {skip['env']}/{skip['model']}/{skip['planner']} "
-                    f"({skip['samples']} samples): {skip['reason']}"
+                    f"({skip['samples']} samples): {skip['reason']}",
+                    file=skip_stream,
                 )
+            if not results["episodes"]:
+                root.error("No combinations could be run; results were not written.")
+            write_results(results, args.output)
             print(f"Wrote {len(results['episodes'])} episodes to {args.output}")
     except ModuleNotFoundError as exc:
         if exc.name != "torch":

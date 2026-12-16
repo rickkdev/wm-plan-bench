@@ -93,6 +93,31 @@ def test_cli_sweep_skips_unsupported_pairs_and_reports(tmp_path):
         assert (tmp_path / filename).read_bytes().startswith(b"\x89PNG")
 
 
+@pytest.mark.parametrize("command", ["run", "sweep"])
+@pytest.mark.parametrize("existing", [False, True])
+def test_cli_all_skipped_fails_without_writing_results(command, existing, tmp_path, capsys):
+    output = tmp_path / "output"
+    filenames = ("results.json", "episodes.csv")
+    if existing:
+        output.mkdir()
+        for name in filenames:
+            (output / name).write_text(f"previous {name}", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as error:
+        main([command, "--planner", "gradient", "--output", str(output)])
+
+    assert error.value.code != 0
+    captured = capsys.readouterr()
+    assert "Skipped reach/oracle/gradient" in captured.err
+    assert "model is not differentiable" in captured.err
+    assert "Wrote" not in captured.out
+    if existing:
+        for name in filenames:
+            assert (output / name).read_text(encoding="utf-8") == f"previous {name}"
+    else:
+        assert not output.exists()
+
+
 def test_cpu_jepa_checkpoint_and_differentiable_planner(tmp_path):
     torch = pytest.importorskip("torch")
     from wmpb.jepa import load, train
