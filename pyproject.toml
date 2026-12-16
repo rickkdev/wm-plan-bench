@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wm-plan-bench"
+version = "0.1.0"
+description = "A CPU-first benchmark for planning with world models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["numpy>=1.24", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+learned = ["torch>=2.4"]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+wmpb = "wmpb.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["wmpb*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
